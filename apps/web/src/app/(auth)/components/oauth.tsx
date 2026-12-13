@@ -1,11 +1,23 @@
 "use client";
 
+import { useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@components/ui/button";
 import { SvgGithub } from "@components/ui/icons/SvgGithub";
 import { SvgGitlab } from "@components/ui/icons/SvgGitlab";
 import { signIn } from "next-auth/react";
 import { AuthProviders } from "src/lib/auth/types";
+
+export const KeycloakRedirect = () => {
+    const searchParams = useSearchParams();
+    const callbackUrl = searchParams.get("callbackUrl") ?? "/";
+
+    useEffect(() => {
+        signIn(AuthProviders.KEYCLOAK, { redirectTo: callbackUrl });
+    }, [callbackUrl]);
+
+    return null;
+};
 
 export const OAuthButtons = ({ isSignUp = false }: { isSignUp?: boolean }) => {
     const searchParams = useSearchParams();

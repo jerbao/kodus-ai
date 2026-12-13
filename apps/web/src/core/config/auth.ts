@@ -4,6 +4,7 @@ import { JWT } from "next-auth/jwt";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GithubProvider from "next-auth/providers/github";
 import GitlabProvider from "next-auth/providers/gitlab";
+import KeycloakProvider from "next-auth/providers/keycloak";
 import {
     FIRST_TOUCH_COOKIE,
     parseFirstTouchCookie,
@@ -106,13 +107,19 @@ const ssoProvider = CredentialsProvider({
     },
 });
 
+const keycloakIssuer = process.env.KEYCLOAK_ISSUER;
+
+const keycloakProvider = KeycloakProvider({
+    id: AuthProviders.KEYCLOAK,
+    issuer: keycloakIssuer,
+    clientId: process.env.KEYCLOAK_CLIENT_ID!,
+    clientSecret: process.env.KEYCLOAK_CLIENT_SECRET!,
+});
+
 const authOptions: NextAuthConfig = {
-    providers: [
-        credentialsProvider,
-        githubProvider,
-        gitlabProvider,
-        ssoProvider,
-    ],
+    providers: keycloakIssuer
+        ? [keycloakProvider]
+        : [credentialsProvider, githubProvider, gitlabProvider, ssoProvider],
     session: { strategy: "jwt" },
     secret:
         process.env.WEB_NEXTAUTH_SECRET ??
@@ -187,6 +194,7 @@ const authOptions: NextAuthConfig = {
                 case AuthProviders.GITHUB:
                 case AuthProviders.GITLAB:
                 case AuthProviders.GOOGLE:
+                case AuthProviders.KEYCLOAK:
                     if (!user.name || !user.email || !account.access_token) {
                         return false;
                     }

@@ -45,5 +45,19 @@ export const { GET, POST, PUT, PATCH, DELETE } = createProxyHandler({
         // directly (API_KODUS_MCP_SERVER_URL / API_MCP_MANAGER_BACKEND_URL),
         // so there is nothing to forward here.
         "/mcp",
+        ...(process.env.KEYCLOAK_ISSUER
+            ? [
+                  "/auth/login",
+                  "/auth/signup",
+                  "/auth/oauth",
+                  "/auth/sso",
+                  "/auth/forgot-password",
+                  "/auth/reset-password",
+                  "/auth/create-new-password",
+                  "/auth/confirm-email",
+                  "/auth/resend-email",
+                  "/user/invite/complete-invitation",
+              ]
+            : []),
     ],
 });

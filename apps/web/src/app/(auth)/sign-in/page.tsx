@@ -5,7 +5,7 @@ import { SvgKodus } from "@components/ui/icons/SvgKodus";
 import { Link } from "@components/ui/link";
 import { Page } from "@components/ui/page";
 
-import { OAuthButtons } from "../components/oauth";
+import { KeycloakRedirect, OAuthButtons } from "../components/oauth";
 import { UserAuthForm } from "../components/user-auth-form";
 
 export const metadata: Metadata = {
@@ -13,6 +13,14 @@ export const metadata: Metadata = {
 };
 
 export default function LoginPage() {
+    if (process.env.KEYCLOAK_ISSUER) {
+        return (
+            <Suspense>
+                <KeycloakRedirect />
+            </Suspense>
+        );
+    }
+
     return (
         <Page.Root className="flex h-full w-full flex-col items-center overflow-auto py-20">
             <div className="flex w-[90%] flex-1 flex-col items-center justify-center gap-10 md:max-w-[500px]">

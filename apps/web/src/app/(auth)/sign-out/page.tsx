@@ -6,6 +6,7 @@ import { Heading } from "@components/ui/heading";
 import { Page } from "@components/ui/page";
 import { Spinner } from "@components/ui/spinner";
 import { useReactQueryInvalidateQueries } from "@hooks/use-invalidate-queries";
+import { useConfig } from "@providers/ConfigProvider";
 import { signOut } from "next-auth/react";
 import { deleteFiltersInLocalStorage } from "src/app/(app)/issues/_constants";
 import { getSetupCookieName } from "src/app/(setup)/setup/_components/setup-step-tracker";
@@ -16,6 +17,7 @@ function SignOutContent() {
     const searchParams = useSearchParams();
     const { removeQueries } = useReactQueryInvalidateQueries();
     const reason = searchParams?.get("reason");
+    const { keycloakLogoutUrl } = useConfig();
 
     useEffect(() => {
         const wipeOwnSetupCookie = async () => {
@@ -48,6 +50,13 @@ function SignOutContent() {
                 callbackUrl,
             });
 
+            if (keycloakLogoutUrl) {
+                window.location.replace(
+                    `${keycloakLogoutUrl}&post_logout_redirect_uri=${encodeURIComponent(`${window.location.origin}/sign-in`)}`,
+                );
+                return;
+            }
+
             // remove this page from the history, for user to be unable to go back
             router.replace(data.url);
         };
@@ -63,7 +72,7 @@ function SignOutContent() {
         removeQueries();
 
         wipeOwnSetupCookie().finally(redirectToSignInPage);
-    }, [reason, router, removeQueries]);
+    }, [reason, router, removeQueries, keycloakLogoutUrl]);
 
     return (
         <Page.Root className="flex h-full w-full flex-row items-center justify-center gap-8">

@@ -67,6 +67,9 @@ export default function RootLayout({ children }: React.PropsWithChildren) {
         releaseVersion: process.env.RELEASE_VERSION ?? "",
         nodeEnv: process.env.WEB_NODE_ENV ?? "",
         apiPublicUrl: getApiPublicUrl(),
+        keycloakLogoutUrl: process.env.KEYCLOAK_ISSUER
+            ? `${process.env.KEYCLOAK_ISSUER.replace(/\/$/, "")}/protocol/openid-connect/logout?client_id=${encodeURIComponent(process.env.KEYCLOAK_CLIENT_ID ?? "")}`
+            : "",
     };
 
     // Expose publicConfig as window.__KODUS_PUBLIC_CONFIG__ so module-scope

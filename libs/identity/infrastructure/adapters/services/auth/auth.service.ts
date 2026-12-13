@@ -433,6 +433,8 @@ export class AuthService implements IAuthService {
                     return await this.verifyGitlabToken(accessToken);
                 case AuthProvider.GOOGLE:
                     return await this.verifyGoogleToken(accessToken);
+                case AuthProvider.KEYCLOAK:
+                    return await this.verifyKeycloakToken(accessToken);
                 default:
                     throw new UnauthorizedException(
                         'Unsupported OAuth provider',
@@ -586,6 +588,50 @@ export class AuthService implements IAuthService {
         }
 
         return { email, name: profile.data?.name };
+    }
+
+    private async verifyKeycloakToken(
+        accessToken: string,
+    ): Promise<{ email: string; name?: string }> {
+        const issuer = process.env.KEYCLOAK_ISSUER;
+        if (!issuer) {
+            throw new UnauthorizedException('Keycloak login is not configured');
+        }
+
+        const profile = await axios.get(
+            `${issuer.replace(/\/$/, '')}/protocol/openid-connect/userinfo`,
+            {
+                headers: { Authorization: `Bearer ${accessToken}` },
+                timeout: INTEGRATION_REQUEST_TIMEOUT_MS,
+            },
+        );
+
+        const claims = JSON.parse(
+            Buffer.from(accessToken.split('.')[1] ?? '', 'base64url').toString(),
+        );
+        if (claims.azp !== process.env.KEYCLOAK_CLIENT_ID) {
+            throw new UnauthorizedException('Keycloak token issued to another client');
+        }
+
+        const group = process.env.KEYCLOAK_GROUP;
+        const groups: string[] = Array.isArray(profile.data?.groups)
+            ? profile.data.groups
+            : [];
+        if (group && !groups.includes(group)) {
+            throw new UnauthorizedException('Keycloak user outside the allowed group');
+        }
+
+        const email: string | undefined = profile.data?.email ?? undefined;
+        if (!email || profile.data?.email_verified !== true) {
+            throw new UnauthorizedException(
+                'Keycloak token has no verified email',
+            );
+        }
+
+        return {
+            email,
+            name: profile.data?.name || profile.data?.preferred_username,
+        };
     }
 
     private async refreshThirdPartyToken(

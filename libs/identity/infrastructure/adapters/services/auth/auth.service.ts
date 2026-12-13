@@ -425,6 +425,13 @@ export class AuthService implements IAuthService {
             throw new UnauthorizedException('Missing OAuth provider token');
         }
 
+        if (
+            process.env.KEYCLOAK_ISSUER &&
+            authProvider !== AuthProvider.KEYCLOAK
+        ) {
+            throw new UnauthorizedException('Only Keycloak login is enabled');
+        }
+
         try {
             switch (authProvider) {
                 case AuthProvider.GITHUB:

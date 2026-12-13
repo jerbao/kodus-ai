@@ -130,6 +130,31 @@ async function bootstrap() {
 
         app.use(volleyball);
         app.use(helmet());
+        if (process.env.KEYCLOAK_ISSUER) {
+            const keycloakOnlyDenied = [
+                '/auth/login',
+                '/auth/signup',
+                '/auth/sso',
+                '/auth/forgot-password',
+                '/auth/reset-password',
+                '/auth/create-new-password',
+                '/auth/confirm-email',
+                '/auth/resend-email',
+                '/user/invite/complete-invitation',
+            ];
+            app.use((req, res, next) => {
+                const path = req.path.toLowerCase().replace(/\/+$/, '');
+                if (
+                    keycloakOnlyDenied.some(
+                        (p) => path === p || path.startsWith(`${p}/`),
+                    )
+                ) {
+                    res.status(404).json({ statusCode: 404 });
+                    return;
+                }
+                next();
+            });
+        }
         app.use(
             compression({
                 filter: (req, res) => {

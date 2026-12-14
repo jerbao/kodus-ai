@@ -433,6 +433,60 @@ describe('assertSafeOpenAICompatibleUrl — protocol + URL parsing guards', () =
     });
 });
 
+describe('assertSafeOpenAICompatibleUrl — BYOK_ALLOW_INTERNAL_BASE_URL', () => {
+    const ENV = 'BYOK_ALLOW_INTERNAL_BASE_URL';
+    const original = process.env[ENV];
+
+    beforeEach(() => mockLookup.mockClear());
+    afterEach(() => {
+        if (original === undefined) delete process.env[ENV];
+        else process.env[ENV] = original;
+    });
+
+    it('env=true accepts an in-cluster http URL without resolving DNS', async () => {
+        process.env[ENV] = 'true';
+        await expect(
+            assertSafeOpenAICompatibleUrl(
+                'http://gpt-load.gpt-load.svc.cluster.local:3001',
+            ),
+        ).resolves.toBeUndefined();
+        expect(mockLookup).not.toHaveBeenCalled();
+    });
+
+    it('env=true still rejects a non-http(s) scheme', async () => {
+        process.env[ENV] = 'true';
+        await expect(
+            assertSafeOpenAICompatibleUrl('file:///etc/passwd'),
+        ).rejects.toThrow(/must use https/i);
+    });
+
+    it('env=true still rejects a base URL that carries /chat/completions', async () => {
+        process.env[ENV] = 'true';
+        await expect(
+            assertSafeOpenAICompatibleUrl(
+                'http://gpt-load.gpt-load.svc.cluster.local:3001/v1/chat/completions',
+            ),
+        ).rejects.toThrow(/must not include/i);
+        expect(mockLookup).not.toHaveBeenCalled();
+    });
+
+    it('env unset still rejects http', async () => {
+        delete process.env[ENV];
+        await expect(
+            assertSafeOpenAICompatibleUrl(
+                'http://gpt-load.gpt-load.svc.cluster.local:3001',
+            ),
+        ).rejects.toThrow(/must use https/i);
+    });
+
+    it('env set to anything but "true" still rejects http', async () => {
+        process.env[ENV] = '1';
+        await expect(
+            assertSafeOpenAICompatibleUrl('http://example.com'),
+        ).rejects.toThrow(/must use https/i);
+    });
+});
+
 describe('isPrivateOrReservedIp — via the SSRF guard, both verdicts', () => {
     // Private / reserved addresses MUST be rejected.
     const PRIVATE: [string, string][] = [

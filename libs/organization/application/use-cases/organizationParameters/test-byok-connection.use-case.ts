@@ -64,7 +64,10 @@ export async function assertSafeOpenAICompatibleUrl(
     } catch {
         throw new BadRequestException('baseURL is not a valid URL.');
     }
-    if (parsed.protocol !== 'https:') {
+    // shortcut: with BYOK_ALLOW_INTERNAL_BASE_URL any kodus user can point a provider at an in-cluster service (SSRF), revisit before adding a second user.
+    const allowInternal = process.env.BYOK_ALLOW_INTERNAL_BASE_URL === 'true';
+    const allowedProtocols = allowInternal ? ['https:', 'http:'] : ['https:'];
+    if (!allowedProtocols.includes(parsed.protocol)) {
         throw new BadRequestException(
             'baseURL must use https:// for security.',
         );
@@ -80,6 +83,9 @@ export async function assertSafeOpenAICompatibleUrl(
     const hygiene = describeBaseUrlProblem(rawUrl);
     if (hygiene) {
         throw new BadRequestException(hygiene);
+    }
+    if (allowInternal) {
+        return;
     }
     let addresses: Array<{ address: string; family: number }>;
     try {
